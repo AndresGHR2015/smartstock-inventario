@@ -188,6 +188,27 @@ func TestIntegration(t *testing.T) {
 	if response := get("SKU-001"); response.GetProduct().GetStock() != 10 {
 		t.Fatalf("stock inicial: %v", response)
 	}
+
+	overview, err := client.GetInventoryOverview(
+		ctx,
+		&pb.GetInventoryOverviewRequest{},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if overview.GetCriticalCount() != 0 {
+		t.Fatalf("cantidad de productos críticos incorrecta: %v", overview)
+	}
+
+	if len(overview.GetAttention()) != 1 {
+		t.Fatalf("cantidad de productos en atención incorrecta: %v", overview)
+	}
+
+	if overview.GetAttention()[0].GetSku() != "SKU-001" {
+		t.Fatalf("producto en atención incorrecto: %v", overview)
+	}
+
 	if get(" ").Result != pb.GetProductResponse_INVALID_SKU || get("missing").Result != pb.GetProductResponse_NOT_FOUND {
 		t.Fatal("resultados de consulta inválidos")
 	}
@@ -208,6 +229,24 @@ func TestIntegration(t *testing.T) {
 	if first.Result != pb.DeductStockResponse_DEDUCTED || first.GetProduct().GetStock() != 7 {
 		t.Fatalf("descuento: %v", first)
 	}
+
+	overview, err = client.GetInventoryOverview(
+		ctx,
+		&pb.GetInventoryOverviewRequest{},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if overview.GetCriticalCount() != 1 {
+		t.Fatalf("se esperaba un producto crítico: %v", overview)
+	}
+
+	if len(overview.GetAttention()) != 1 ||
+		overview.GetAttention()[0].GetStock() != 7 {
+		t.Fatalf("stock crítico incorrecto: %v", overview)
+	}
+
 	if deduct("sale-1", "SKU-001", 3).GetProduct().GetStock() != 7 ||
 		deduct("sale-1", "SKU-001", 2).Result != pb.DeductStockResponse_SALE_ID_CONFLICT ||
 		deduct("sale-1", "other", 3).Result != pb.DeductStockResponse_SALE_ID_CONFLICT {
