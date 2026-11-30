@@ -27,7 +27,7 @@ La definición compartida del servicio gRPC vive en `smartstock-infra/contracts/
 
 ## Desarrollo y despliegue
 
-Este repositorio mantiene el código Go, las migraciones de Inventario, sus pruebas, su Dockerfile y su pipeline. La cobertura mínima exigida es del 60 %. Las comprobaciones del dominio cubren, entre otros casos, stock insuficiente, reintentos y cruces del umbral. Docker Compose y Kubernetes se coordinan desde `smartstock-infra`.
+Este repositorio mantiene el código Go, las migraciones de Inventario, sus pruebas, su Dockerfile y su pipeline. La cobertura mínima exigida es del 60 % de líneas del código propio en `cmd/inventory` e `internal/inventory`; se excluye el código generado del contrato. CI convierte el perfil de cobertura de Go a Cobertura para calcular las líneas. Las comprobaciones del dominio cubren, entre otros casos, stock insuficiente, reintentos y cruces del umbral. Docker Compose y Kubernetes se coordinan desde `smartstock-infra`.
 
 ### Contratos y generación
 

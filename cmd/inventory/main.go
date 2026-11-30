@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net"
 	"os"
@@ -20,18 +21,24 @@ import (
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if err := run(ctx); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(ctx context.Context) error {
 	databaseURL := os.Getenv("DATABASE_URL")
 	brokers := os.Getenv("KAFKA_BROKERS")
 	if databaseURL == "" || brokers == "" {
-		log.Fatal("DATABASE_URL y KAFKA_BROKERS son obligatorios")
+		return errors.New("DATABASE_URL y KAFKA_BROKERS son obligatorios")
 	}
 	db, err := pgxpool.New(ctx, databaseURL)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	defer db.Close()
 	if err := inventory.Migrate(ctx, db); err != nil {
-		log.Fatal(err)
+		return err
 	}
 	address := os.Getenv("GRPC_ADDR")
 	if address == "" {
@@ -39,7 +46,7 @@ func main() {
 	}
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
 	writer := &kafka.Writer{
 		Addr:         kafka.TCP(strings.Split(brokers, ",")...),
@@ -69,7 +76,5 @@ func main() {
 		server.GracefulStop()
 	}()
 	log.Printf("gRPC escuchando en %s", address)
-	if err := server.Serve(listener); err != nil {
-		log.Fatal(err)
-	}
+	return server.Serve(listener)
 }
