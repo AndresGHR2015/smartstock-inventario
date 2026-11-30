@@ -209,6 +209,15 @@ func TestIntegration(t *testing.T) {
 		t.Fatalf("producto en atención incorrecto: %v", overview)
 	}
 
+	// La lista completa trae el producto inicial con su stock
+	list, err := client.ListProducts(ctx, &pb.ListProductsRequest{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list.GetProducts()) != 1 || list.GetProducts()[0].GetSku() != "SKU-001" || list.GetProducts()[0].GetStock() != 10 {
+		t.Fatalf("lista de productos incorrecta: %v", list)
+	}
+
 	if get(" ").Result != pb.GetProductResponse_INVALID_SKU || get("missing").Result != pb.GetProductResponse_NOT_FOUND {
 		t.Fatal("resultados de consulta inválidos")
 	}

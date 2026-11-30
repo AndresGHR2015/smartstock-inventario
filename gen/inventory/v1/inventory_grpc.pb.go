@@ -22,6 +22,7 @@ const (
 	InventoryService_GetProduct_FullMethodName           = "/smartstock.inventory.v1.InventoryService/GetProduct"
 	InventoryService_GetInventoryOverview_FullMethodName = "/smartstock.inventory.v1.InventoryService/GetInventoryOverview"
 	InventoryService_DeductStock_FullMethodName          = "/smartstock.inventory.v1.InventoryService/DeductStock"
+	InventoryService_ListProducts_FullMethodName         = "/smartstock.inventory.v1.InventoryService/ListProducts"
 )
 
 // InventoryServiceClient is the client API for InventoryService service.
@@ -31,6 +32,7 @@ type InventoryServiceClient interface {
 	GetProduct(ctx context.Context, in *GetProductRequest, opts ...grpc.CallOption) (*GetProductResponse, error)
 	GetInventoryOverview(ctx context.Context, in *GetInventoryOverviewRequest, opts ...grpc.CallOption) (*GetInventoryOverviewResponse, error)
 	DeductStock(ctx context.Context, in *DeductStockRequest, opts ...grpc.CallOption) (*DeductStockResponse, error)
+	ListProducts(ctx context.Context, in *ListProductsRequest, opts ...grpc.CallOption) (*ListProductsResponse, error)
 }
 
 type inventoryServiceClient struct {
@@ -71,6 +73,16 @@ func (c *inventoryServiceClient) DeductStock(ctx context.Context, in *DeductStoc
 	return out, nil
 }
 
+func (c *inventoryServiceClient) ListProducts(ctx context.Context, in *ListProductsRequest, opts ...grpc.CallOption) (*ListProductsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListProductsResponse)
+	err := c.cc.Invoke(ctx, InventoryService_ListProducts_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // InventoryServiceServer is the server API for InventoryService service.
 // All implementations must embed UnimplementedInventoryServiceServer
 // for forward compatibility.
@@ -78,6 +90,7 @@ type InventoryServiceServer interface {
 	GetProduct(context.Context, *GetProductRequest) (*GetProductResponse, error)
 	GetInventoryOverview(context.Context, *GetInventoryOverviewRequest) (*GetInventoryOverviewResponse, error)
 	DeductStock(context.Context, *DeductStockRequest) (*DeductStockResponse, error)
+	ListProducts(context.Context, *ListProductsRequest) (*ListProductsResponse, error)
 	mustEmbedUnimplementedInventoryServiceServer()
 }
 
@@ -96,6 +109,9 @@ func (UnimplementedInventoryServiceServer) GetInventoryOverview(context.Context,
 }
 func (UnimplementedInventoryServiceServer) DeductStock(context.Context, *DeductStockRequest) (*DeductStockResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeductStock not implemented")
+}
+func (UnimplementedInventoryServiceServer) ListProducts(context.Context, *ListProductsRequest) (*ListProductsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListProducts not implemented")
 }
 func (UnimplementedInventoryServiceServer) mustEmbedUnimplementedInventoryServiceServer() {}
 func (UnimplementedInventoryServiceServer) testEmbeddedByValue()                          {}
@@ -172,6 +188,24 @@ func _InventoryService_DeductStock_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InventoryService_ListProducts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListProductsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InventoryServiceServer).ListProducts(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InventoryService_ListProducts_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InventoryServiceServer).ListProducts(ctx, req.(*ListProductsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // InventoryService_ServiceDesc is the grpc.ServiceDesc for InventoryService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -190,6 +224,10 @@ var InventoryService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeductStock",
 			Handler:    _InventoryService_DeductStock_Handler,
+		},
+		{
+			MethodName: "ListProducts",
+			Handler:    _InventoryService_ListProducts_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

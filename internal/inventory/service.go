@@ -87,6 +87,28 @@ func (s *Service) GetInventoryOverview(ctx context.Context, _ *pb.GetInventoryOv
 	return response, nil
 }
 
+// ListProducts devuelve todos los productos ordenados por SKU
+func (s *Service) ListProducts(ctx context.Context, _ *pb.ListProductsRequest) (*pb.ListProductsResponse, error) {
+	rows, err := s.DB.Query(ctx, "SELECT sku, name, stock, threshold FROM products ORDER BY sku")
+	if err != nil {
+		return nil, status.Error(codes.Internal, "error consultando productos")
+	}
+	defer rows.Close()
+
+	response := &pb.ListProductsResponse{}
+	for rows.Next() {
+		product := &pb.Product{}
+		if err := rows.Scan(&product.Sku, &product.Name, &product.Stock, &product.Threshold); err != nil {
+			return nil, status.Error(codes.Internal, "error leyendo productos")
+		}
+		response.Products = append(response.Products, product)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, status.Error(codes.Internal, "error leyendo productos")
+	}
+	return response, nil
+}
+
 func (s *Service) DeductStock(ctx context.Context, request *pb.DeductStockRequest) (*pb.DeductStockResponse, error) {
 	if !valid(request.GetSaleId()) || !valid(request.GetSku()) || request.GetQuantity() <= 0 {
 		return &pb.DeductStockResponse{Result: pb.DeductStockResponse_INVALID_ARGUMENT}, nil
