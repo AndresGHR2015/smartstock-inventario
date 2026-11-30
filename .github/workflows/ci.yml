@@ -35,15 +35,32 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.24'
-      - run: go test -race -coverprofile=coverage.out ./internal/inventory/...
-      - run: go tool cover -func=coverage.out
-      - run: go tool cover -func=coverage.out | awk '/^total:/ {if ($3+0 < 60) exit 1}'
+      - run: go test -p 1 -race -coverpkg=./cmd/inventory/...,./internal/inventory/... -coverprofile=coverage.out ./cmd/inventory/... ./internal/inventory/...
+      - run: go install github.com/boumenot/gocover-cobertura@v1.3.0
+      - name: Generate and check line coverage
+        run: |
+          gocover-cobertura < coverage.out > coverage.xml
+          python3 - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          root = ET.parse("coverage.xml").getroot()
+          valid = int(root.attrib["lines-valid"])
+          covered = int(root.attrib["lines-covered"])
+          if not valid:
+              sys.exit("No executable lines found in coverage report")
+          rate = covered / valid
+          print(f"Line coverage: {covered}/{valid} ({rate:.1%})")
+          sys.exit(rate < 0.60)
+          PY
       - name: Upload coverage
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: coverage
-          path: coverage.out
+          path: |
+            coverage.out
+            coverage.xml
           if-no-files-found: error
       - run: go build ./cmd/inventory
       - run: docker build -t smartstock-inventory .
